@@ -124,8 +124,30 @@ hr { border-color: #E4DDD0; margin: 0.75rem 0; }
 # Cached loaders — model, metrics, bounds, holdout (never re-computed)
 # ---------------------------------------------------------------------------
 
+def _ensure_artifacts():
+    """Run the full pipeline if artifacts are missing (e.g. fresh Streamlit Cloud deploy)."""
+    from src.prepare import load_and_prepare
+    from src.model import train as train_model
+
+    if not (PROCESSED / "train.csv").exists():
+        load_and_prepare()
+
+    if not MODEL_PATH.exists():
+        MODELS_DIR.mkdir(parents=True, exist_ok=True)
+        train_model()
+
+    # Feature-importance charts are optional — skip if not present
+    if not BUILTIN_CHART.exists() or not PERMUTATION_CHART.exists():
+        try:
+            from src.interpret import run_interpretation
+            run_interpretation()
+        except Exception:
+            pass  # Non-fatal — charts show a warning in the UI
+
+
 @st.cache_resource
 def load_model():
+    _ensure_artifacts()
     return joblib.load(MODEL_PATH)
 
 
@@ -145,6 +167,7 @@ def load_holdout_results() -> pd.DataFrame:
 
 @st.cache_data
 def get_data_bounds() -> dict:
+    _ensure_artifacts()
     df = pd.read_csv(PROCESSED / "train.csv")
     return {
         "age_max": float(df["house_age"].max()),

@@ -12,14 +12,6 @@ env/
 .pytest_cache/
 .coverage
 
-# Generated model artifacts (run src/model.py to regenerate)
-models/random_forest.pkl
-models/feature_importance_builtin.png
-models/feature_importance_permutation.png
-
-# Processed data splits (run src/prepare.py to regenerate)
-data/processed/
-
 # OS
 .DS_Store
 Thumbs.db
