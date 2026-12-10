@@ -125,12 +125,20 @@ hr { border-color: #E4DDD0; margin: 0.75rem 0; }
 # ---------------------------------------------------------------------------
 
 def _ensure_artifacts():
-    """Run the full pipeline if artifacts are missing (e.g. fresh Streamlit Cloud deploy)."""
+    """Run the full pipeline if artifacts are missing or were built with a different sklearn version."""
+    import sklearn
     from src.prepare import load_and_prepare
     from src.model import train as train_model
 
     if not (PROCESSED / "train.csv").exists():
         load_and_prepare()
+
+    # Delete a stale model built with a different scikit-learn version
+    if MODEL_PATH.exists():
+        try:
+            joblib.load(MODEL_PATH)
+        except Exception:
+            MODEL_PATH.unlink(missing_ok=True)
 
     if not MODEL_PATH.exists():
         MODELS_DIR.mkdir(parents=True, exist_ok=True)
