@@ -125,20 +125,22 @@ hr { border-color: #E4DDD0; margin: 0.75rem 0; }
 # ---------------------------------------------------------------------------
 
 def _ensure_artifacts():
-    """Run the full pipeline if artifacts are missing or were built with a different sklearn version."""
-    import sklearn
+    """Run the full pipeline if artifacts are missing or pkl cannot be loaded."""
     from src.prepare import load_and_prepare
     from src.model import train as train_model
 
     if not (PROCESSED / "train.csv").exists():
         load_and_prepare()
 
-    # Delete a stale model built with a different scikit-learn version
+    # Validate the pkl — delete and retrain if it's corrupt or version-incompatible
     if MODEL_PATH.exists():
         try:
             joblib.load(MODEL_PATH)
         except Exception:
             MODEL_PATH.unlink(missing_ok=True)
+            # Also clear charts so they get rebuilt against the new model
+            BUILTIN_CHART.unlink(missing_ok=True)
+            PERMUTATION_CHART.unlink(missing_ok=True)
 
     if not MODEL_PATH.exists():
         MODELS_DIR.mkdir(parents=True, exist_ok=True)
